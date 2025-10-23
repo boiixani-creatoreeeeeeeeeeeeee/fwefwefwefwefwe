@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JiGgY MeNu</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #1a1a1a;
+            color: #ffffff;
+            user-select: none;
+            overflow: hidden;
+        }
+        #banner {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff00ff;
+            text-shadow: 0 0 10px #ff00ff;
+            z-index: 1000;
+            margin-bottom: 20px;
+        }
+        #menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            height: 400px;
+            background: #2a2a2a;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            z-index: 999;
+        }
+        #tabs {
+            display: flex;
+            background: #333;
+            height: 40px;
+        }
+        .tab {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            background: #444;
+            transition: background 0.2s ease, transform 0.2s ease;
+            font-size: 14px;
+        }
+        .tab:hover {
+            background: #555;
+            transform: scale(1.05);
+        }
+        .tab.active {
+            background: #ff00ff;
+            color: #000;
+        }
+        #content {
+            padding: 20px;
+            height: calc(100% - 40px);
+            overflow-y: auto;
+        }
+        #content h2 {
+            margin-bottom: 15px;
+            color: #ff00ff;
+            font-size: 18px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .form, .list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .item {
+            padding: 12px;
+            background: #333;
+            border-radius: 5px;
+            transition: background 0.2s ease, transform 0.2s ease;
+            cursor: pointer;
+        }
+        .item:hover {
+            background: #444;
+            transform: scale(1.02);
+        }
+        .item.selected {
+            background: #ff00ff;
+            color: #000;
+        }
+        .item button {
+            width: 100%;
+            padding: 10px;
+            background: #555;
+            border: none;
+            color: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: background 0.2s ease;
+            font-size: 14px;
+        }
+        .item button:hover {
+            background: #666;
+        }
+        .item button:active::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100px;
+            height: 100px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            animation: ripple 0.6s ease-out;
+        }
+        .item input {
+            width: 100%;
+            padding: 10px;
+            background: #444;
+            border: none;
+            color: #fff;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .item input::placeholder {
+            color: #aaa;
+        }
+        .item label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #ccc;
+        }
+        @keyframes ripple {
+            to {
+                transform: translate(-50%, -50%) scale(3);
+                opacity: 0;
+            }
+        }
+        .state-on {
+            color: #00ff00 !important;
+        }
+        .state-off {
+            color: #ff0000 !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="banner">JiGgY MeNu</div>
+    <div id="menu">
+        <div id="tabs"></div>
+        <div id="content"></div>
+    </div>
+
+    <script>
+        let state = {};
+
+        function renderTabs() {
+            const tabsDiv = document.getElementById('tabs');
+            tabsDiv.innerHTML = '';
+            if (!state.tabs) return;
+            state.tabs.forEach((tab, index) => {
+                const tabDiv = document.createElement('div');
+                tabDiv.className = `tab ${state.activeTab === index ? 'active' : ''}`;
+                tabDiv.textContent = tab.title;
+                tabDiv.onclick = () => {
+                    state.activeTab = index;
+                    state.selection = { index: 0 };
+                    state.isContentPanelOpen = false;
+                    state.isTyping = false;
+                    render();
+                };
+                tabsDiv.appendChild(tabDiv);
+            });
+        }
+
+        function renderContent() {
+            const contentDiv = document.getElementById('content');
+            contentDiv.innerHTML = '';
+            if (!state.tabs || state.activeTab === undefined) return;
+            const tab = state.tabs[state.activeTab];
+            if (!tab) return;
+
+            contentDiv.className = tab.type || 'form';
+            const header = document.createElement('h2');
+            header.textContent = tab.header || tab.title;
+            contentDiv.appendChild(header);
+
+            if (!tab.items || tab.items.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'item';
+                emptyDiv.textContent = 'No items available.';
+                contentDiv.appendChild(emptyDiv);
+                return;
+            }
+
+            tab.items.forEach((item, index) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `item ${state.isContentPanelOpen && state.selection.index === index ? 'selected' : ''}`;
+                itemDiv.style.cursor = item.type === 'input' ? 'text' : 'pointer';
+
+                if (item.type === 'button') {
+                    const button = document.createElement('button');
+                    let label = item.label || 'Button';
+                    if (item.state) {
+                        const stateClass = item.state === 'on' ? 'state-on' : 'state-off';
+                        label += ` <span class="${stateClass}">(${item.state})</span>`;
+                    }
+                    button.innerHTML = label;
+                    button.onclick = (e) => {
+                        e.stopPropagation();
+                        // Send message back to Lua for action execution
+                        window.postMessage({ type: 'buttonClick', tabIndex: state.activeTab, itemIndex: index }, '*');
+                    };
+                    itemDiv.appendChild(button);
+                } else if (item.type === 'input') {
+                    const labelDiv = document.createElement('label');
+                    labelDiv.textContent = item.label || '';
+                    itemDiv.appendChild(labelDiv);
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.placeholder = item.placeholder || '';
+                    input.value = item.value || '';
+                    input.id = item.id || '';
+                    input.oninput = (e) => {
+                        if (state.tabs && state.tabs[state.activeTab]) {
+                            state.tabs[state.activeTab].items[index].value = e.target.value;
+                        }
+                        // Prompt chaining for trigger finder
+                        if (item.id === 'item_input' && e.target.value.trim() !== '' && state.isTyping) {
+                            setTimeout(() => {
+                                const amountInput = document.getElementById('amount_input');
+                                if (amountInput) {
+                                    amountInput.focus();
+                                }
+                            }, 150);
+                        } else if (item.id === 'amount_input' && e.target.value.trim() !== '' && /^\d+$/.test(e.target.value)) {
+                            setTimeout(() => {
+                                // Auto-execute after valid amount
+                                window.postMessage({ type: 'executeTrigger', tabIndex: state.activeTab }, '*');
+                            }, 150);
+                        }
+                        // Send update back to Lua
+                        window.postMessage({ type: 'inputUpdate', tabIndex: state.activeTab, itemIndex: index, value: e.target.value }, '*');
+                    };
+                    if (state.isTyping && state.selection.index === index) {
+                        input.focus();
+                    }
+                    itemDiv.appendChild(input);
+                } else if (item.type === 'label') {
+                    itemDiv.textContent = item.label || '';
+                }
+
+                itemDiv.onclick = (e) => {
+                    if (item.type !== 'input') {
+                        e.stopPropagation();
+                        // Handle selection or action
+                        window.postMessage({ type: 'itemSelect', tabIndex: state.activeTab, itemIndex: index }, '*');
+                    }
+                };
+                contentDiv.appendChild(itemDiv);
+            });
+        }
+
+        function render() {
+            renderTabs();
+            renderContent();
+        }
+
+        // Listen for updates from Lua
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.action === 'update') {
+                state = event.data.data;
+                render();
+            }
+        });
+
+        // Initial render (in case state is pre-loaded)
+        render();
+    </script>
+</body>
+</html>
